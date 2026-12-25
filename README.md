@@ -30,7 +30,6 @@
 
 - Sağ üst köşede, auto pilot sisteminin açık veya kapalı olduğu bilgisi mevcuttur.
 
-- Auto pilot, bir sonraki hedefe (duvarlardan geçerek veya oyun alanı içerisinde manevra yaparak) ulaşa
-bileceği en kısa mesafe için BFS (Breadth-First Search) algoritmasını kullanmaktadır.
+- Auto pilot, bir sonraki hedefe (duvarlardan geçerek veya oyun alanı içerisinde manevra yaparak) ulaşabileceği en kısa mesafe için BFS (Breadth-First Search) algoritmasını kullanmaktadır.
 
 - Auto pilot kullanılırken "yön tuşları" çalışmamaktadır.
