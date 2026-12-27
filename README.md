@@ -8,17 +8,19 @@
 
 - Yılan, duvarlardan ve kendi kuyruğu üzerinden geçebilmektedir.
 
-- Yılan, tek hamlede 180 derece geriye dönebilmektedir.
+- Yılan, tek hamlede 180 derece dönebilmektedir.
 
 - Oyun alanında rastgele bir şekilde ortaya çıkan yemlerin, yılanın kuyruğu üzerinde oluşmaları engellenmiştir.
 
-- Her yem için 10 saniye süre verilmiştir. Bu süre dolmadan yem alınamazsa, oyun kaybedilir.
+- Her yem için 10 saniye süre verilmiştir. Bu süre dolmadan yem alınmazsa, oyun kaybedilir.
 
 - Yılanın uzunluğu, sol üst köşede görülebilmektedir.
 
 - Yılanın uzunluğu her 50x olduğunda, hızı da artmaktadır. Hız seviyesi, sol alt tarafta gösterilmektedir.
 
 - Yılanın uzunluğu 300 birim olduğunda oyun sona erer.
+
+- Oyunu P tuşuyla duraklatmak mümkündür.
 
 - Mouse "sağ tık" ile menü açma özelliği devre dışı bırakılmıştır.
 

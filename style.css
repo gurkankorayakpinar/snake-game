@@ -4,74 +4,157 @@
     box-sizing: border-box;
 }
 
+:root {
+    --panel: linear-gradient(180deg, #1b2329, #11171b);
+    --line: #2c3940;
+    --text: #e6edf0;
+    --muted: #8d9ea7;
+    --accent: #3ddc97;
+    --amber: #f2b94b;
+    --danger: #ff5a52;
+}
+
 body {
     display: flex;
     justify-content: center;
     align-items: center;
     height: 100vh;
-    background: radial-gradient(circle, #2c3e50 0%, #000000 100%);
-    color: white;
-    font-family: Arial, sans-serif;
+    background: radial-gradient(ellipse at center, #3a3e42 0%, #2b2e31 60%, #222427 100%);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
 }
 
+/* ---------- Oyun alanı (boyutlar aynı) ---------- */
 .game-area {
     position: relative;
     /* 49*2.5 = 122.5vmin , 29*2.5 = 72.5vmin */
     width: 122.5vmin;
     height: 72.5vmin;
-    background-color: black;
-    border: 2px solid #555;
+    background-color: #0d1417;
+    border: 2px solid #3a4a52;
     border-radius: 15px;
-    box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+    box-shadow:
+        0 0 0 6px #141c20,
+        0 0 0 7px #2a373e,
+        0 24px 60px rgba(0, 0, 0, 0.7),
+        0 0 50px rgba(61, 220, 151, 0.08);
     display: grid;
     grid-template-columns: repeat(49, 1fr);
-    /* 49 sütun */
     grid-template-rows: repeat(29, 1fr);
-    /* 29 satır */
     overflow: hidden;
 }
 
 .cell {
-    border: 0.1px solid rgba(255, 255, 255, 0.05);
+    position: relative;
 }
 
-.snake {
-    background: linear-gradient(135deg, #3498db, #2980b9);
-    /* Yılanın gövdesinin rengi */
-    border-radius: 4px;
+/* Dama deseni (49 sütun tek sayı olduğu için düzgün oturur) */
+.cell:nth-child(even) {
+    background-color: #10191d;
+}
+
+/* ---------- Yılan ---------- */
+.snake,
+.head {
+    --gap: calc(6% + var(--t, 0) * 8%); /* kuyruğa doğru incelir */
+    --color: hsl(155, 62%, calc(46% - var(--t, 0) * 20%));
     z-index: 1;
-    /* Yılanın gövdesi için z-index değeri */
+}
+
+.snake::before,
+.head::before {
+    content: "";
+    position: absolute;
+    top: var(--gap);
+    right: var(--gap);
+    bottom: var(--gap);
+    left: var(--gap);
+    background: var(--color);
+    border-radius: 35%;
+}
+
+/* Komşu parçaya doğru uzanan bağlantı: yılan tek parça görünür */
+.snake::after,
+.head::after {
+    content: "";
+    position: absolute;
+}
+
+.c-up::before    { top: -1px;    border-top-left-radius: 0;    border-top-right-radius: 0; }
+.c-down::before  { bottom: -1px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.c-left::before  { left: -1px;   border-top-left-radius: 0;    border-bottom-left-radius: 0; }
+.c-right::before { right: -1px;  border-top-right-radius: 0;   border-bottom-right-radius: 0; }
+
+/* Gövde üzerindeki pul parıltısı */
+.snake::after {
+    inset: 33%;
+    background: rgba(255, 255, 255, 0.13);
+    transform: rotate(45deg);
 }
 
 .head {
-    background: linear-gradient(135deg, #2ecc71, #27ae60);
-    /* Yılanın başının rengi */
-    border-radius: 50%;
+    --gap: 0%;
+    --color: #52e8a6;
     z-index: 2;
-    /* Yılanın başı için z-index değeri */
+    filter: drop-shadow(0 0 5px rgba(61, 220, 151, 0.7));
 }
 
+.head::before {
+    border-radius: 45%;
+}
+
+/* Gözler: hareket yönüne göre döner */
+.head::after {
+    inset: 0;
+    background:
+        radial-gradient(circle at 68% 28%, #06100c 0 11%, #fff 13% 21%, transparent 23%),
+        radial-gradient(circle at 68% 72%, #06100c 0 11%, #fff 13% 21%, transparent 23%);
+}
+
+[data-dir="down"] .head::after { transform: rotate(90deg); }
+[data-dir="left"] .head::after { transform: rotate(180deg); }
+[data-dir="up"]   .head::after { transform: rotate(270deg); }
+
+/* ---------- Yem: elma ---------- */
 .bait {
-    background: radial-gradient(circle, #ff4d4d, #b30000);
-    /* Yem rengi */
-    border-radius: 50%;
     z-index: 1;
-    /* Yem için z-index değeri */
-    animation: pulse 0.8s infinite alternate;
+}
+
+.bait:not(.head):not(.snake)::before {
+    content: "";
+    position: absolute;
+    inset: 6%;
+    background: radial-gradient(circle at 35% 32%, #ffb0a6 0 8%, #f0433a 30%, #a8141c 100%);
+    border-radius: 48% 48% 50% 50%;
+    animation: pulse 0.8s ease-in-out infinite alternate;
+}
+
+/* Yaprak */
+.bait:not(.head):not(.snake)::after {
+    content: "";
+    position: absolute;
+    top: -14%;
+    left: 48%;
+    width: 42%;
+    height: 28%;
+    background: #7ccf5a;
+    border-radius: 100% 0;
 }
 
 @keyframes pulse {
     from {
-        transform: scale(0.85);
-        box-shadow: 0 0 5px red;
+        transform: scale(0.88);
+        box-shadow: 0 0 5px rgba(255, 70, 60, 0.6);
     }
 
     to {
         transform: scale(1.1);
-        box-shadow: 0 0 15px red;
+        box-shadow: 0 0 16px rgba(255, 70, 60, 0.95);
     }
 }
 
+/* ---------- Göstergeler ---------- */
 .info-display {
     position: absolute;
     top: 10px;
@@ -81,103 +164,181 @@ body {
     justify-content: space-between;
     align-items: center;
     z-index: 3;
-    /* length-display ve autopilotIndicator için z-index değeri */
+}
+
+.length-display,
+#autopilotIndicator,
+.speed-display,
+.timer-display {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .length-display {
     font-size: 24px;
-    color: white;
+    font-weight: 700;
+    padding: 2px 14px;
 }
 
 #autopilotIndicator {
-    color: white;
-    font-family: Arial, sans-serif;
     font-size: 16px;
-    background-color: rgba(0, 0, 0, 0.5);
+    color: var(--muted);
+    box-shadow: none;
     padding: 5px 10px;
-    border-radius: 5px;
     display: flex;
     align-items: center;
-    gap: 5px;
-    backdrop-filter: blur(4px);
+    gap: 6px;
+}
+
+kbd {
+    font: 700 12px/1 ui-monospace, Consolas, monospace;
+    color: var(--text);
+    padding: 4px 7px;
+    border: 1px solid #4a5b64;
+    border-radius: 4px;
 }
 
 #autopilotStatus {
-    color: red;
-    /* Varsayılan olarak kırmızı (auto pilot kapalı) */
+    color: var(--danger);
     font-weight: bold;
 }
 
 #autopilotStatus.active {
-    color: #2ecc71;
-    /* Auto pilot açık iken yeşil */
+    color: var(--accent);
 }
 
-/* Sağ alt köşedeki süre göstergesi */
 .timer-display {
     position: absolute;
     bottom: 20px;
     right: 20px;
     font-size: 20px;
     font-weight: bold;
-    background-color: rgba(0, 0, 0, 0.6);
     padding: 8px 15px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: #f1c40f;
-    backdrop-filter: blur(5px);
+    color: var(--amber);
     z-index: 3;
 }
 
-/* Sol alt köşedeki hız göstergesi */
+.timer-display.low {
+    color: var(--danger);
+    border-color: var(--danger);
+    animation: warn 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes warn {
+    to {
+        box-shadow: 0 0 18px rgba(255, 90, 82, 0.7);
+    }
+}
+
 .speed-display {
     position: absolute;
     bottom: 20px;
     left: 20px;
     display: flex;
-    flex-direction: row;
     align-items: center;
     gap: 12px;
     font-size: 18px;
     font-weight: bold;
-    color: #3498db;
-    background-color: rgba(0, 0, 0, 0.5);
+    color: var(--muted);
     padding: 8px 15px;
-    border-radius: 8px;
-    backdrop-filter: blur(4px);
     z-index: 3;
 }
 
 .speed-bars {
     display: flex;
-    flex-direction: row;
     gap: 6px;
-    /* Çizgiler arası küçük mesafe */
 }
 
 .bar {
     width: 30px;
     height: 4px;
-    background-color: #3498db;
+    background-color: var(--accent);
     border-radius: 2px;
     transition: opacity 0.3s ease;
 }
 
-.bar.faded {
-    opacity: 0.15;
-    /* Şeffaf görünüm */
+.bar:nth-child(3),
+.bar:nth-child(4) {
+    background-color: var(--amber);
 }
 
+.bar:nth-child(5),
+.bar:nth-child(6) {
+    background-color: var(--danger);
+}
+
+.bar.faded {
+    opacity: 0.15;
+}
+
+/* ---------- Oyun sonu ekranı ---------- */
 .game-over-message {
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    font-size: 48px;
-    font-weight: bold;
-    color: #f1c40f;
     z-index: 4;
-    /* Oyun sonu mesajı için z-index değeri */
-    text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.8);
+    min-width: 360px;
+    padding: 28px 48px;
     text-align: center;
+    font-size: 48px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 0 0 100vmax rgba(3, 6, 8, 0.65), 0 24px 60px rgba(0, 0, 0, 0.6);
+    animation: appear 0.35s ease-out;
+}
+
+.game-over-message.win  { color: var(--accent); }
+.game-over-message.lose { color: var(--danger); }
+
+.restart-button {
+    display: block;
+    margin: 20px auto 0;
+    padding: 12px 28px;
+    font: 700 16px/1 "Segoe UI", system-ui, Arial, sans-serif;
+    letter-spacing: 1px;
+    color: #08130e;
+    background: var(--accent);
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.restart-button:hover,
+.restart-button:focus-visible {
+    filter: brightness(1.15);
+}
+
+/* ---------- Duraklatma ekranı ---------- */
+.pause-message {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 4;
+    padding: 22px 44px;
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 0 0 100vmax rgba(3, 6, 8, 0.5);
+}
+
+.paused *,
+.paused *::before {
+    animation-play-state: paused !important;
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -44%);
+    }
 }

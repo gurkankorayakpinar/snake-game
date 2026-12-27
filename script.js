@@ -11,6 +11,36 @@ let autopilot = false;
 let pathToBait = [];
 let timeLeft = 10; // Bir sonraki elmayı almak için kalan süre
 let timerInterval;
+let timerDelay; // Duraklatma sonrası yarım kalan saniyeyi tamamlamak için
+let lastTick; // Sayacın son işlediği an
+let timeToNextTick = 1000;
+let paused = false;
+let gameOver = false;
+
+// Ses: tarayıcılar sesi ancak bir tuşa basıldıktan sonra çalmaya izin verir.
+let audioContext;
+
+function unlockAudio() {
+    audioContext = audioContext || new AudioContext();
+    audioContext.resume();
+}
+
+// Verilen frekanstaki notaları art arda çalar.
+function playNotes(frequencies) {
+    if (!audioContext || audioContext.state !== 'running') return;
+    frequencies.forEach((frequency, index) => {
+        const start = audioContext.currentTime + index * 0.1;
+        const oscillator = audioContext.createOscillator();
+        const volume = audioContext.createGain();
+        oscillator.type = 'triangle';
+        oscillator.frequency.value = frequency;
+        volume.gain.setValueAtTime(0.2, start);
+        volume.gain.exponentialRampToValueAtTime(0.001, start + 0.12);
+        oscillator.connect(volume).connect(audioContext.destination);
+        oscillator.start(start);
+        oscillator.stop(start + 0.12);
+    });
+}
 
 // Oyun alanının oluşturulması
 function createGrid() {
@@ -27,7 +57,7 @@ function createGrid() {
 // Yılan ve yem çizilmesi
 function draw() {
     const cells = document.querySelectorAll('.cell');
-    cells.forEach(cell => cell.classList.remove('snake', 'bait', 'head'));
+    cells.forEach(cell => cell.classList.remove('snake', 'bait', 'head', 'c-up', 'c-down', 'c-left', 'c-right'));
 
     // Yılanın tüm parçalarını çiz.
     snake.forEach((segment, index) => {
@@ -35,8 +65,22 @@ function draw() {
         if (index === 0) {
             cells[cellIndex].classList.add('head'); // Yılanın başı = yeşil
         } else {
-            cells[cellIndex].classList.add('snake'); // Yılanın gövdesi = mavi
+            cells[cellIndex].classList.add('snake'); // Yılanın gövdesi
         }
+
+        // Görsel: parçayı komşularına bağla ve kuyruğa doğru tonunu ayarla.
+        cells[cellIndex].style.setProperty('--t', index / Math.max(snake.length - 1, 1));
+        [snake[index - 1], snake[index + 1]].forEach(other => {
+            const side = other && sideOf(segment, other);
+            if (side) cells[cellIndex].classList.add(`c-${side}`);
+        });
+    });
+
+    // Görsel: gözler, yılanın son hareket ettiği yöne baksın.
+    const facing = snake[1] && sideOf(snake[1], snake[0]);
+    gameArea.dataset.dir = facing || sideOf({ x: 0, y: 0 }, {
+        x: (direction.x + gridSize.width) % gridSize.width,
+        y: (direction.y + gridSize.height) % gridSize.height,
     });
 
     // Yem (Maksimum uzunluğa ulaşılmadığı müddetçe çizilir.)
@@ -53,6 +97,17 @@ function draw() {
         updateSpeedLogic();
         endGame(true);
     }
+}
+
+// Görsel: "b" karesi "a" karesinin hangi yanında? (duvar geçişi dahil)
+function sideOf(a, b) {
+    const dx = (b.x - a.x + gridSize.width) % gridSize.width;
+    const dy = (b.y - a.y + gridSize.height) % gridSize.height;
+    if (dy === 0 && dx === 1) return 'right';
+    if (dy === 0 && dx === gridSize.width - 1) return 'left';
+    if (dx === 0 && dy === 1) return 'down';
+    if (dx === 0 && dy === gridSize.height - 1) return 'up';
+    return null;
 }
 
 // Yılanın uzunluğunu ekranda göster.
@@ -113,21 +168,62 @@ function updateTimerDisplay() {
     const timerDisplay = document.querySelector('.timer-display');
     if (timerDisplay) {
         timerDisplay.textContent = `Kalan süre: ${timeLeft}`;
+        timerDisplay.classList.toggle('low', timeLeft <= 3); // Görsel uyarı
     }
 }
 
 // Geri sayımı başlatan fonksiyon
 function startTimer() {
-    clearInterval(timerInterval);
     timeLeft = 10;
     updateTimerDisplay();
-    timerInterval = setInterval(() => {
-        timeLeft--;
-        updateTimerDisplay();
-        if (timeLeft <= 0) {
-            endGame(false); // Süre bittiği için kayıp.
-        }
-    }, 1000);
+    runTimer(1000);
+}
+
+// Sayacı çalıştırır; ilk adım "firstDelay" milisaniye sonra gelir.
+function runTimer(firstDelay) {
+    clearTimeout(timerDelay);
+    clearInterval(timerInterval);
+    timeToNextTick = firstDelay;
+    lastTick = Date.now();
+    timerDelay = setTimeout(() => {
+        tickTimer();
+        if (!gameOver) timerInterval = setInterval(tickTimer, 1000);
+    }, firstDelay);
+}
+
+function tickTimer() {
+    lastTick = Date.now();
+    timeToNextTick = 1000;
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+        endGame(false); // Süre bittiği için kayıp.
+    }
+}
+
+// Oyunu duraklat / devam ettir.
+function togglePause() {
+    if (gameOver) return;
+    paused = !paused;
+    document.body.classList.toggle('paused', paused);
+
+    if (paused) {
+        clearInterval(gameInterval);
+        clearInterval(timerInterval);
+        clearTimeout(timerDelay);
+        timeToNextTick = Math.max(timeToNextTick - (Date.now() - lastTick), 0);
+        const pauseMessage = document.createElement('div');
+        pauseMessage.textContent = 'DURAKLATILDI';
+        pauseMessage.classList.add('pause-message');
+        document.body.appendChild(pauseMessage);
+    } else {
+        document.querySelector('.pause-message').remove();
+        gameInterval = setInterval(() => {
+            moveSnake();
+            draw();
+        }, speed);
+        runTimer(timeToNextTick);
+    }
 }
 
 // Auto pilot sisteminin bir sonraki yem için en kısa yolu bulması amacıyla BFS (Breadth First Search) fonksiyonu
@@ -195,7 +291,13 @@ function moveSnake() {
             placeBait();
             startTimer(); // Yem alınınca sayacı sıfırla ve yeniden başlat.
         }
+        const previousSpeed = speed;
         updateSpeedLogic(); // Yem alınınca hızı kontrol et.
+        // Kazandıran son elmada ses yok.
+        if (snake.length < maxLength) {
+            // Hız arttıysa 3 nota, artmadıysa tek nota.
+            playNotes(speed < previousSpeed ? [523, 659, 784] : [660]);
+        }
         if (autopilot && snake.length < maxLength) {
             pathToBait = bfs(snake[0], bait);
         }
@@ -234,7 +336,13 @@ function updateAutopilotDisplay() {
 
 // Keyboard input
 function handleInput(event) {
+    unlockAudio();
     const key = event.key;
+    if (key === 'p' || key === 'P') {
+        if (!event.repeat) togglePause();
+        return;
+    }
+    if (paused) return; // Duraklatılmışken diğer tuşlar çalışmaz.
     if (key === 'ArrowUp') direction = { x: 0, y: -1 };
     if (key === 'ArrowDown') direction = { x: 0, y: 1 };
     if (key === 'ArrowLeft') direction = { x: -1, y: 0 };
@@ -259,9 +367,18 @@ document.addEventListener('contextmenu', (event) => {
 function endGame(isWin) {
     clearInterval(gameInterval); // Oyun döngüsünü durdur.
     clearInterval(timerInterval); // Zamanlayıcıyı durdur.
+    clearTimeout(timerDelay);
+    gameOver = true;
     const gameOverMessage = document.createElement('div');
     gameOverMessage.textContent = isWin ? 'KAZANDINIZ' : 'KAYBETTİNİZ';
-    gameOverMessage.classList.add('game-over-message');
+    gameOverMessage.classList.add('game-over-message', isWin ? 'win' : 'lose');
+
+    const restartButton = document.createElement('button');
+    restartButton.textContent = 'TEKRAR OYNA';
+    restartButton.classList.add('restart-button');
+    restartButton.addEventListener('click', () => location.reload());
+    gameOverMessage.appendChild(restartButton);
+
     document.body.appendChild(gameOverMessage);
 }
 
