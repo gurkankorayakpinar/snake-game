@@ -19,19 +19,17 @@ body {
     justify-content: center;
     align-items: center;
     height: 100vh;
-    background: radial-gradient(ellipse at center, #3a3e42 0%, #2b2e31 60%, #222427 100%);
+    background: radial-gradient(ellipse at center, #2a2a2a 0%, #222222 60%, #1c1c1c 100%);
     color: var(--text);
     font-family: "Segoe UI", system-ui, Arial, sans-serif;
     font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Oyun alanı (boyutlar aynı) ---------- */
 .game-area {
     position: relative;
-    /* 49*2.5 = 122.5vmin , 29*2.5 = 72.5vmin */
     width: 122.5vmin;
     height: 72.5vmin;
-    background-color: #0d1417;
+    background-color: #000000;
     border: 2px solid #3a4a52;
     border-radius: 15px;
     box-shadow:
@@ -49,15 +47,13 @@ body {
     position: relative;
 }
 
-/* Dama deseni (49 sütun tek sayı olduğu için düzgün oturur) */
 .cell:nth-child(even) {
-    background-color: #10191d;
+    background-color: #0b0b0b;
 }
 
-/* ---------- Yılan ---------- */
 .snake,
 .head {
-    --gap: calc(6% + var(--t, 0) * 8%); /* kuyruğa doğru incelir */
+    --gap: calc(6% + var(--t, 0) * 8%);
     --color: hsl(155, 62%, calc(46% - var(--t, 0) * 20%));
     z-index: 1;
 }
@@ -74,19 +70,36 @@ body {
     border-radius: 35%;
 }
 
-/* Komşu parçaya doğru uzanan bağlantı: yılan tek parça görünür */
 .snake::after,
 .head::after {
     content: "";
     position: absolute;
 }
 
-.c-up::before    { top: -1px;    border-top-left-radius: 0;    border-top-right-radius: 0; }
-.c-down::before  { bottom: -1px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.c-left::before  { left: -1px;   border-top-left-radius: 0;    border-bottom-left-radius: 0; }
-.c-right::before { right: -1px;  border-top-right-radius: 0;   border-bottom-right-radius: 0; }
+.c-up::before {
+    top: -1px;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
 
-/* Gövde üzerindeki pul parıltısı */
+.c-down::before {
+    bottom: -1px;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.c-left::before {
+    left: -1px;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.c-right::before {
+    right: -1px;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
 .snake::after {
     inset: 33%;
     background: rgba(255, 255, 255, 0.13);
@@ -104,7 +117,6 @@ body {
     border-radius: 45%;
 }
 
-/* Gözler: hareket yönüne göre döner */
 .head::after {
     inset: 0;
     background:
@@ -112,11 +124,18 @@ body {
         radial-gradient(circle at 68% 72%, #06100c 0 11%, #fff 13% 21%, transparent 23%);
 }
 
-[data-dir="down"] .head::after { transform: rotate(90deg); }
-[data-dir="left"] .head::after { transform: rotate(180deg); }
-[data-dir="up"]   .head::after { transform: rotate(270deg); }
+[data-dir="down"] .head::after {
+    transform: rotate(90deg);
+}
 
-/* ---------- Yem: elma ---------- */
+[data-dir="left"] .head::after {
+    transform: rotate(180deg);
+}
+
+[data-dir="up"] .head::after {
+    transform: rotate(270deg);
+}
+
 .bait {
     z-index: 1;
 }
@@ -130,7 +149,6 @@ body {
     animation: pulse 0.8s ease-in-out infinite alternate;
 }
 
-/* Yaprak */
 .bait:not(.head):not(.snake)::after {
     content: "";
     position: absolute;
@@ -154,7 +172,6 @@ body {
     }
 }
 
-/* ---------- Göstergeler ---------- */
 .info-display {
     position: absolute;
     top: 10px;
@@ -273,7 +290,6 @@ kbd {
     opacity: 0.15;
 }
 
-/* ---------- Oyun sonu ekranı ---------- */
 .game-over-message {
     position: absolute;
     top: 50%;
@@ -293,8 +309,13 @@ kbd {
     animation: appear 0.35s ease-out;
 }
 
-.game-over-message.win  { color: var(--accent); }
-.game-over-message.lose { color: var(--danger); }
+.game-over-message.win {
+    color: var(--accent);
+}
+
+.game-over-message.lose {
+    color: var(--danger);
+}
 
 .restart-button {
     display: block;
@@ -314,7 +335,6 @@ kbd {
     filter: brightness(1.15);
 }
 
-/* ---------- Duraklatma ekranı ---------- */
 .pause-message {
     position: absolute;
     top: 50%;
